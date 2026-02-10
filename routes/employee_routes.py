@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify
 from flask_login import login_required, current_user
-from ..models import GuestRequest, Employee, Pass, PersonEntry, db
+from models import GuestRequest, Employee, Pass, PersonEntry, db
 from datetime import datetime
 
 employee_bp = Blueprint('employee', __name__)

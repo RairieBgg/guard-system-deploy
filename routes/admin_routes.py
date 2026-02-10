@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify, render_template
 from flask_login import login_required, current_user
-from ..models import Pass, Employee, Visitor, Vehicle, PersonEntry, VehicleEntry, db, Incident, Checkpoint
+from models import Pass, Employee, Visitor, Vehicle, PersonEntry, VehicleEntry, db, Incident, Checkpoint
 from datetime import datetime
 import dateutil.parser
 

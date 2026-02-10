@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify
 from flask_login import login_required, current_user
-from ..models import Pass, Incident, PersonEntry, Employee, Visitor, db
+from models import Pass, Incident, PersonEntry, Employee, Visitor, db
 from datetime import datetime
 
 guard_bp = Blueprint('guard', __name__)

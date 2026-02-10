@@ -1,11 +1,11 @@
 from flask import Flask, redirect, url_for
 from flask_login import LoginManager, current_user
-from .config import Config
-from .models import db, User
-from .routes.auth_routes import auth_bp
-from .routes.admin_routes import admin_bp
-from .routes.guard_routes import guard_bp
-from .routes.employee_routes import employee_bp
+from config import Config
+from models import db, User
+from routes.auth_routes import auth_bp
+from routes.admin_routes import admin_bp
+from routes.guard_routes import guard_bp
+from routes.employee_routes import employee_bp
 import os
 def create_app():
     app = Flask(__name__)

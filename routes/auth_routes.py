@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify, render_template, redirect, url_for
 from flask_login import login_user, logout_user
-from ..models import User, db
+from models import User, db
 
 auth_bp = Blueprint('auth', __name__)
 
