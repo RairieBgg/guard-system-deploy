@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}Пропуска — Админ{% endblock %}
+
+{% block content %}
+<h1>Управление пропусками</h1>
+
+<button onclick="showIssueForm()" class="btn">➕ Выдать пропуск</button>
+
+<table id="passesTable">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Номер</th>
+            <th>Тип</th>
+            <th>Владелец</th>
+            <th>Срок действия</th>
+            <th>Уровень доступа</th>
+            <th>Статус</th>
+            <th>Действия</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for p in passes %}
+        <tr id="pass-row-{{ p.id_pass }}">
+            <td>{{ p.id_pass }}</td>
+            <td>{{ p.pass_number }}</td>
+            <td>{{ 'Постоянный' if p.pass_type == 'permanent' else 'Гостевой' }}</td>
+            <td>
+                {% if p.employee %}
+                    {{ p.employee.fio }}
+                {% elif p.visitor %}
+                    {{ p.visitor.fio }} (гость)
+                {% endif %}
+            </td>
+            <td>{{ p.issue_date }} — {{ p.expiry_date }}</td>
+            <td>{{ p.access_level }}</td>
+            <td>
+                <span style="color: {% if p.status %}green{% else %}red{% endif %}">
+                    {% if p.status %}Активен{% else %}Заблокирован{% endif %}
+                </span>
+            </td>
+            <td>
+                <button onclick="togglePass('{{ p.id_pass }}')" class="btn btn-small">
+                    {{ '🔒 Заблокировать' if p.status else '🔓 Разблокировать' }}
+                </button>
+                <button onclick="deletePass('{{ p.id_pass }}')" class="btn btn-small" style="background: #dc3545;">Удалить</button>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<!-- Модальное окно: выдача пропуска -->
+<div id="passModal" style="display:none;" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal()">&times;</span>
+        <h2 id="modalTitle">Выдать пропуск</h2>
+        <form id="passForm" onsubmit="savePass(event)">
+            <input type="hidden" id="formAction" value="issue">
+
+            <div style="margin-bottom: 12px;">
+                <label style="display:block; margin-bottom:4px; font-weight:bold;">Тип пропуска *</label>
+                <select id="pass_type" onchange="updateFormFields()" required style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px;">
+                    <option value="permanent">Постоянный</option>
+                    <option value="guest">Гостевой</option>
+                </select>
+            </div>
+
+            <div style="margin-bottom: 12px;">
+                <label style="display:block; margin-bottom:4px; font-weight:bold;">Номер пропуска *</label>
+                <input type="text" id="pass_number" required style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px;">
+            </div>
+
+            <div style="margin-bottom: 12px;">
+                <label style="display:block; margin-bottom:4px; font-weight:bold;">Дата выдачи *</label>
+                <input type="date" id="issue_date" required style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px;">
+            </div>
+
+            <div style="margin-bottom: 12px;">
+                <label style="display:block; margin-bottom:4px; font-weight:bold;">Срок действия *</label>
+                <input type="date" id="expiry_date" required style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px;">
+            </div>
+
+            <div style="margin-bottom: 12px;">
+                <label style="display:block; margin-bottom:4px; font-weight:bold;">Уровень доступа *</label>
+                <input type="text" id="access_level" value="Общий" required style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px;">
+            </div>
+
+            <!-- Постоянный — сотрудник -->
+            <div id="employeeField" style="margin-bottom: 12px;">
+                <label style="display:block; margin-bottom:4px; font-weight:bold;">Сотрудник</label>
+                <select id="employee_id" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px;">
+                    <option value="">— выберите —</option>
+                    {% for emp in employees %}
+                    <option value="{{ emp.id_employee }}">{{ emp.fio }} ({{ emp.position }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Гостевой — данные гостя -->
+            <div id="guestFields" style="display:none;">
+                <div style="margin-bottom: 12px;">
+                    <label style="display:block; margin-bottom:4px; font-weight:bold;">ФИО гостя *</label>
+                    <input type="text" id="visitor_fio" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px;">
+                </div>
+                <div style="margin-bottom: 12px;">
+                    <label style="display:block; margin-bottom:4px; font-weight:bold;">Документ *</label>
+                    <input type="text" id="document_number" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px;">
+                </div>
+                <div style="margin-bottom: 12px;">
+                    <label style="display:block; margin-bottom:4px; font-weight:bold;">Телефон</label>
+                    <input type="text" id="visitor_phone" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px;">
+                </div>
+                <div style="margin-bottom: 12px;">
+                    <label style="display:block; margin-bottom:4px; font-weight:bold;">Email</label>
+                    <input type="email" id="visitor_email" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px;">
+                </div>
+                <div style="margin-bottom: 12px;">
+                    <label style="display:block; margin-bottom:4px; font-weight:bold;">Цель визита *</label>
+                    <input type="text" id="purpose" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px;">
+                </div>
+            </div>
+
+            <div style="margin-bottom: 12px;">
+                <label style="display:block; margin-bottom:4px; font-weight:bold;">NFC UID (опционально)</label>
+                <input type="text" id="nfc_uid" placeholder="A1B2C3D4" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px;">
+            </div>
+
+            <button type="submit" class="btn" style="margin-top:10px;">Выдать</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin/passes.css') }}">
+<script src="{{ url_for('static', filename='js/admin/passes.js') }}"></script>
+{% endblock %}

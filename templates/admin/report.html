@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}Отчёты — Админ{% endblock %}
+
+{% block content %}
+<h1>Генерация отчётов</h1>
+
+<form id="reportForm">
+    <input type="date" id="start_date" required>
+    <input type="date" id="end_date" required>
+    <select id="type" required>
+        <option value="">Тип</option>
+        <option value="employees">Сотрудники</option>
+        <option value="visitors">Посетители</option>
+        <option value="vehicles">Транспорт</option>
+    </select>
+    <button type="submit">Сформировать</button>
+</form>
+
+<div id="loading" style="display:none; color:#007BFF;">Загрузка...</div>
+<div id="noData" style="display:none; color:#999; margin-top:20px;">Нет данных за выбранный период.</div>
+
+<table id="reportTable" style="display:none;">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Время входа</th>
+            <th>Направление</th>
+        </tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+</table>
+{% endblock %}
+
+{% block scripts %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin/report.css') }}">
+<script src="{{ url_for('static', filename='js/admin/report.js') }}"></script>
+{% endblock %}

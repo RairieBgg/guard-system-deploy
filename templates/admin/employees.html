@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}Сотрудники — Админ{% endblock %}
+
+{% block content %}
+<h1>Управление сотрудниками</h1>
+
+<button onclick="showAddForm()" class="btn">➕ Добавить сотрудника</button>
+
+<table id="employeesTable">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>ФИО</th>
+            <th>Должность</th>
+            <th>Подразделение</th>
+            <th>Телефон</th>
+            <th>Email</th>
+            <th>Дата приёма</th>
+            <th>Действия</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for emp in employees %}
+        <tr id="row-{{ emp.id_employee }}">
+            <td>{{ emp.id_employee }}</td>
+            <td>{{ emp.fio }}</td>
+            <td>{{ emp.position }}</td>
+            <td>{{ emp.department }}</td>
+            <td>{{ emp.phone or '-' }}</td>
+            <td>{{ emp.email or '-' }}</td>
+            <td>{{ emp.hire_date }}</td>
+            <td>
+                <button onclick="editEmployee('{{ emp.id_employee }}')" class="btn btn-small">Редактировать</button>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<!-- Форма добавления/редактирования -->
+<div id="employeeModal" style="display:none;" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal()">&times;</span>
+        <h2 id="modalTitle">Добавить сотрудника</h2>
+        <form id="employeeForm" onsubmit="saveEmployee(event)">
+            <input type="hidden" id="formAction" value="add">
+            <input type="hidden" id="employeeId">
+
+            <!-- Каждое поле — отдельно -->
+            <div style="margin-bottom: 12px;">
+                <label style="display:block; margin-bottom:4px; font-weight:bold;">ID сотрудника</label>
+                <input type="text" id="id_employee" readonly style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px;">
+                <small style="color:#666;">Будет присвоен автоматически</small>
+            </div>
+
+            <div style="margin-bottom: 12px;">
+                <label style="display:block; margin-bottom:4px; font-weight:bold;">ФИО *</label>
+                <input type="text" id="fio" required style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px;">
+            </div>
+
+            <div style="margin-bottom: 12px;">
+                <label style="display:block; margin-bottom:4px; font-weight:bold;">Должность *</label>
+                <input type="text" id="position" required style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px;">
+            </div>
+
+            <div style="margin-bottom: 12px;">
+                <label style="display:block; margin-bottom:4px; font-weight:bold;">Подразделение *</label>
+                <input type="text" id="department" required style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px;">
+            </div>
+
+            <div style="margin-bottom: 12px;">
+                <label style="display:block; margin-bottom:4px; font-weight:bold;">Телефон</label>
+                <input type="text" id="phone" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px;">
+            </div>
+
+            <div style="margin-bottom: 12px;">
+                <label style="display:block; margin-bottom:4px; font-weight:bold;">Email</label>
+                <input type="email" id="email" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px;">
+            </div>
+
+            <div style="margin-bottom: 12px;">
+                <label style="display:block; margin-bottom:4px; font-weight:bold;">Дата приёма *</label>
+                <input type="date" id="hire_date" required style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px;">
+            </div>
+
+            <div style="margin-bottom: 12px;">
+                <label style="display:block; margin-bottom:4px; font-weight:bold;">Путь к фото</label>
+                <input type="text" id="photo_path" placeholder="/static/photos/ivanov.jpg" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px;">
+            </div>
+
+            <button type="submit" class="btn" style="margin-top:10px;">Сохранить</button>
+        </form>
+    </div>
+</div>
+
+{% endblock %}
+
+
+{% block scripts %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin/employees.css') }}">
+<script src="{{ url_for('static', filename='js/admin/employees.js') }}"></script>
+{% endblock %}

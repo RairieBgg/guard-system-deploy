@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}Админ-панель{% endblock %}
+
+{% block content %}
+<h1>Добро пожаловать, {{ current_user.username }}!</h1>
+<p>Выберите раздел для работы:</p>
+
+<div class="card-container">
+    <a href="{{ url_for('admin.generate_report_page') }}" class="card">
+        <h3>📊 Отчёты</h3>
+        <p>Просмотр посещаемости сотрудников, посетителей и транспорта</p>
+    </a>
+
+    <a href="/admin/employees" class="card">
+        <h3>👥 Сотрудники</h3>
+        <p>Управление списком сотрудников компании</p>
+    </a>
+
+    <a href="/admin/passes" class="card">
+        <h3>🔑 Пропуска</h3>
+        <p>Выдача и контроль пропусков</p>
+    </a>
+
+    <a href="/admin/incidents" class="card">
+        <h3>🚨 Инциденты</h3>
+        <p>Просмотр и регистрация нарушений доступа</p>
+    </a>
+</div>
+{% endblock %}
+
+{% block scripts %}
+ <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/dashboard.css') }}">
+{% endblock %}

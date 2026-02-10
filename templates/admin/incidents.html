@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Инциденты — Админ{% endblock %}
+
+{% block content %}
+<h1>Инциденты безопасности</h1>
+
+<div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:20px;">
+    <button onclick="showCreateForm()" class="btn">➕ Создать вручную</button>
+    <input type="text" id="searchInput" placeholder="Поиск..." style="flex:1; max-width:300px;">
+    <select id="typeFilter" onchange="filterIncidents()">
+        <option value="">Все типы</option>
+        <option value="invalid_pass">Недействительный пропуск</option>
+        <option value="no_pass">Проход без пропуска</option>
+        <option value="tampering">Попытка взлома</option>
+    </select>
+    <select id="statusFilter" onchange="filterIncidents()">
+        <option value="">Все статусы</option>
+        <option value="true">Активен</option>
+        <option value="false">Закрыт</option>
+    </select>
+</div>
+
+<div id="incidentsList">
+    {% for inc in incidents %}
+    <div class="incident-card" data-type="{{ inc.incident_type }}" data-status="{{ inc.status }}">
+        <strong>[{{ inc.id_incident }}]</strong> {{ inc.incident_time.strftime('%d.%m.%Y %H:%M') }}
+        <div><b>Тип:</b> {{ dict(INCIDENT_TYPES).get(inc.incident_type, inc.incident_type) }}</div>
+        <div><b>КПП:</b> {{ inc.checkpoint.location if inc.checkpoint else '-' }}</div>
+        <div><b>Описание:</b> {{ inc.description }}</div>
+        <div><b>Статус:</b> <span style="color: {% if inc.status %}green{% else %}gray{% endif %}">
+            {% if inc.status %}Активен{% else %}Закрыт{% endif %}
+        </span></div>
+        <button onclick="closeIncident('{{ inc.id_incident }}')" class="btn btn-small" style="margin-top:10px; background:#ffc107;">
+            {% if inc.status %}Закрыть{% else %}Открыть{% endif %}
+        </button>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Модальное окно: создание инцидента -->
+<div id="incidentModal" style="display:none;" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal()">&times;</span>
+        <h2>Создать инцидент</h2>
+        <form id="incidentForm" onsubmit="saveIncident(event)">
+            <div style="margin-bottom:12px;">
+                <label><b>Тип *</b></label>
+                <select name="incident_type" required style="width:100%; padding:8px;">
+                    <option value="invalid_pass">Недействительный пропуск</option>
+                    <option value="no_pass">Проход без пропуска</option>
+                    <option value="tampering">Попытка взлома</option>
+                    <option value="other">Другое</option>
+                </select>
+            </div>
+            <div style="margin-bottom:12px;">
+                <label><b>КПП</b></label>
+                <select name="checkpoint_id" style="width:100%; padding:8px;">
+                    <option value="">— не указано —</option>
+                    {% for cp in checkpoints %}
+                    <option value="{{ cp.id_checkpoint }}">{{ cp.location }} ({{ cp.access_zone }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div style="margin-bottom:12px;">
+                <label><b>Описание *</b></label>
+                <textarea name="description" required style="width:100%; padding:8px; height:100px;"></textarea>
+            </div>
+            <button type="submit" class="btn">Создать</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin/incidents.css') }}">
+<script src="{{ url_for('static', filename='js/admin/incidents.js') }}"></script>
+{% endblock %}
