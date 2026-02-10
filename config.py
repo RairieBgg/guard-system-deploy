@@ -2,10 +2,11 @@ import os
 
 
 class Config:
-    # SECRET_KEY будет браться из окружения
-    SECRET_KEY = os.environ.get('SECRET_KEY') or 'your-temp-secret-key-here'
+    # Берём DATABASE_URL из Render
+    SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL')
 
-    # PostgreSQL — локально
-    SQLALCHEMY_DATABASE_URI = 'postgresql://postgres:2314@localhost/access_db'
+    # Исправляем старый формат postgres:// → postgresql://
+    if SQLALCHEMY_DATABASE_URI.startswith('postgres://'):
+        SQLALCHEMY_DATABASE_URI = SQLALCHEMY_DATABASE_URI.replace('postgres://', 'postgresql://', 1)
+
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-
