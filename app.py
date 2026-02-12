@@ -1,22 +1,20 @@
 from flask import Flask, redirect, url_for
 from flask_login import LoginManager, current_user
-from config import Config
-from models import db, User
-from routes.auth_routes import auth_bp
-from routes.admin_routes import admin_bp
-from routes.guard_routes import guard_bp
-from routes.employee_routes import employee_bp
 import os
+from .config import Config
+from .models import db, User
+from .routes.auth_routes import auth_bp
+from .routes.admin_routes import admin_bp
+from .routes.guard_routes import guard_bp
+from .routes.employee_routes import employee_bp
+from flask_cors import CORS
+
 def create_app():
     app = Flask(__name__)
-
-    # временный SECRET_KEY
-    if not app.config.get('SECRET_KEY'):
-        app.config['SECRET_KEY'] = 'temp-secret-key-for-coursework'
-
     app.config.from_object(Config)
 
     db.init_app(app)
+    CORS(app)
     login_manager = LoginManager()
     login_manager.init_app(app)
     login_manager.login_view = 'auth.login'
@@ -36,17 +34,27 @@ def create_app():
     def index():
         if current_user.is_authenticated:
             if current_user.role == 'admin':
-                return redirect(url_for('admin.generate_report'))  # или другая целевая страница
+                return redirect(url_for('admin.admin_dashboard'))
             elif current_user.role == 'guard':
                 return redirect(url_for('guard.get_pass_info'))
             elif current_user.role == 'employee':
-                return redirect(url_for('employee.request_guest_pass'))
+                return redirect(url_for('employee.dashboard'))
         return redirect(url_for('auth.login'))
+
+    # === Обработка ошибок ===
+    @app.errorhandler(404)
+    def not_found(e):
+        return 'Страница не найдена', 404
+
+    @app.errorhandler(500)
+    def internal_error(e):
+        db.session.rollback()
+        return 'Ошибка сервера', 500
 
     return app
 
-app = create_app()
 
 if __name__ == '__main__':
-    app = int(os.environ.get("PORT", 5000))
-    app.run(host='0.0.0.0', port=5000)
+    app = create_app()
+    debug_mode = os.environ.get('FLASK_DEBUG', 'False').lower() == 'true'
+    app.run(debug=debug_mode, host='0.0.0.0', port=5000)

@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify, render_template, redirect, url_for
 from flask_login import login_user, logout_user
-from models import User, db
+from ..models import User, db
 
 auth_bp = Blueprint('auth', __name__)
 
@@ -21,7 +21,7 @@ def login():
         elif user.role == 'guard':
             return redirect(url_for('guard.get_pass_info'))
         elif user.role == 'employee':
-            return redirect(url_for('employee.request_guest_pass'))
+            return redirect(url_for('employee.dashboard'))
         return redirect('/')
 
     return render_template('login.html', error='Неверный логин или пароль'), 401

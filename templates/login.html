@@ -3,39 +3,186 @@
 <head>
     <meta charset="UTF-8">
     <title>Вход в систему</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <style>
         .login-container {
-            max-width: 400px;
-            margin: 100px auto;
-            padding: 30px;
+            max-width: 420px;
+            margin: 80px auto;
+            padding: 32px;
             background: white;
-            border-radius: 10px;
-            box-shadow: 0 0 15px rgba(0,0,0,0.1);
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .login-container h2 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 24px;
+            font-weight: 600;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 14px;
+            color: #34495e;
+            font-weight: 500;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #bdc3c7;
+            border-radius: 6px;
+            font-size: 15px;
+            transition: border-color 0.3s;
+            box-sizing: border-box;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+        }
+
+        .form-control.invalid {
+            border-color: #e74c3c;
+            background-color: #fdf2f2;
+        }
+
+        .error-message {
+            font-size: 13px;
+            color: #e74c3c;
+            margin-top: 6px;
+            min-height: 18px;
+            display: block;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 12px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .btn-primary:hover {
+            background: #2980b9;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 16px;
+            font-size: 14px;
+            border: 1px solid #f5c6cb;
+        }
+
+        .text-center {
             text-align: center;
         }
-        .login-container h2 {
-            margin-bottom: 20px;
-            color: #333;
-        }
-        .login-container p.error {
-            color: #d9534f;
-            font-size: 0.9rem;
-            margin: 10px 0;
+
+        .mt-2 {
+            margin-top: 16px;
         }
     </style>
 </head>
 <body>
     <div class="login-container">
-        <h2>Система контроля доступа</h2>
-        <form method="POST" action="/auth/login">
-            <input type="text" name="username" placeholder="Логин" required style="width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 4px;">
-            <input type="password" name="password" placeholder="Пароль" required style="width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 4px;">
-            <button type="submit" style="width: 100%; padding: 12px; background: #007BFF; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 16px;">Войти</button>
-        </form>
+        <h2>🔐 Система контроля доступа</h2>
+
+        <!-- Ошибка от сервера -->
         {% if error %}
-            <p class="error">{{ error }}</p>
+            <div class="alert-error">
+                {{ error }}
+            </div>
         {% endif %}
+
+        <!-- Форма входа -->
+        <form method="POST" action="{{ url_for('auth.login') }}" novalidate>
+            <div class="form-group">
+                <label for="username">Логин</label>
+                <input type="text"
+                       id="username"
+                       name="username"
+                       class="form-control"
+                       placeholder="Введите логин"
+                       required
+                       autocomplete="username">
+                <div class="error-message" id="username-error"></div>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Пароль</label>
+                <input type="password"
+                       id="password"
+                       name="password"
+                       class="form-control"
+                       placeholder="Введите пароль"
+                       required
+                       autocomplete="current-password">
+                <div class="error-message" id="password-error"></div>
+            </div>
+
+            <button type="submit" class="btn-primary">Войти</button>
+        </form>
+
+        <p class="text-center mt-2">
+            <small style="color: #7f8c8d;">Для входа используйте свои учётные данные</small>
+        </p>
     </div>
+
+    <script>
+        // Клиентская валидация формы
+        document.querySelector('form').addEventListener('submit', function(e) {
+            let valid = true;
+
+            const username = this.username;
+            const password = this.password;
+
+            const usernameError = document.getElementById('username-error');
+            const passwordError = document.getElementById('password-error');
+
+            // Сброс предыдущих ошибок
+            username.classList.remove('invalid');
+            password.classList.remove('invalid');
+            usernameError.textContent = '';
+            passwordError.textContent = '';
+
+            // Проверка логина
+            if (!username.value || username.value.trim().length === 0) {
+                username.classList.add('invalid');
+                usernameError.textContent = 'Введите логин';
+                valid = false;
+            }
+
+            // Проверка пароля
+            if (!password.value || password.value.trim().length === 0) {
+                password.classList.add('invalid');
+                passwordError.textContent = 'Введите пароль';
+                valid = false;
+            }
+
+            if (!valid) {
+                e.preventDefault();
+            }
+        });
+
+        // Фокус на поле логина при загрузке
+        document.getElementById('username').focus();
+    </script>
 </body>
 </html>

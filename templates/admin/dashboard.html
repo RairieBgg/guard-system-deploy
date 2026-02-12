@@ -26,9 +26,14 @@
         <h3>🚨 Инциденты</h3>
         <p>Просмотр и регистрация нарушений доступа</p>
     </a>
+
+    <a href="{{ url_for('admin.requests') }}" class="card">
+        <h3>📬 Заявки</h3>
+        <p>Просмотр заявок от сотрудников на гостевые пропуска и личные данные</p>
+    </a>
 </div>
 {% endblock %}
 
-{% block scripts %}
+{% block styles %}
  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/dashboard.css') }}">
 {% endblock %}

@@ -24,7 +24,7 @@ document.getElementById('reportForm').onsubmit = async (e) => {
                 tr.innerHTML = `
                     <td>${row.id}</td>
                     <td>${new Date(row.entry_time).toLocaleString()}</td>
-                    <td>${row.direction}</td>
+                    <td>${row.direction === 'in' ? 'Вход' : 'Выход'}</td>
                 `;
                 tableBody.appendChild(tr);
             });

@@ -1,10 +1,14 @@
 from flask import Blueprint, request, jsonify, render_template
 from flask_login import login_required, current_user
-from models import Pass, Employee, Visitor, Vehicle, PersonEntry, VehicleEntry, db, Incident, Checkpoint
+from ..models import (
+    Pass, Employee, Visitor, Vehicle, PersonEntry, VehicleEntry,
+    db, Incident, Checkpoint, GuestRequest, User
+)
 from datetime import datetime
 import dateutil.parser
 
 admin_bp = Blueprint('admin', __name__)
+
 
 def admin_required(f):
     @login_required
@@ -12,13 +16,17 @@ def admin_required(f):
         if current_user.role != 'admin':
             return jsonify({'error': 'Access denied: Admin only'}), 403
         return f(*args, **kwargs)
+
     wrapper.__name__ = f.__name__
     return wrapper
 
+
+# === Главная админ-панель ===
 @admin_bp.route('/dashboard', methods=['GET'])
 @admin_required
 def admin_dashboard():
     return render_template('admin/dashboard.html')
+
 
 # === Страница управления сотрудниками ===
 @admin_bp.route('/employees', methods=['GET'])
@@ -26,6 +34,7 @@ def admin_dashboard():
 def employees_page():
     employees = Employee.query.all()
     return render_template('admin/employees.html', employees=employees)
+
 
 # === Добавление сотрудника ===
 @admin_bp.route('/api/employee', methods=['POST'])
@@ -79,6 +88,7 @@ def get_employee(id_emp):
         'photo_path': employee.photo_path
     })
 
+
 # === Редактирование сотрудника ===
 @admin_bp.route('/api/employee/<id_emp>', methods=['POST'])
 @admin_required
@@ -102,11 +112,13 @@ def update_employee(id_emp):
         db.session.rollback()
         return jsonify({'success': False, 'message': str(e)}), 400
 
+
 # === Страница: форма отчёта (GET) ===
 @admin_bp.route('/generate_report', methods=['GET'])
 @admin_required
 def generate_report_page():
     return render_template('admin/report.html')
+
 
 # === API: генерация данных (POST/GET) ===
 @admin_bp.route('/api/report', methods=['GET'])
@@ -146,13 +158,16 @@ def generate_report():
 
     return jsonify({'report': report_data})
 
+
 # === Страница управления пропусками ===
 @admin_bp.route('/passes', methods=['GET'])
 @admin_required
 def passes_page():
+    # Просто загружаем все пропуска без joinedload — чтобы избежать ошибки с relationship
     passes = Pass.query.all()
     employees = Employee.query.filter_by(is_active=True).all()
     return render_template('admin/passes.html', passes=passes, employees=employees)
+
 
 # === Выдача пропуска ===
 @admin_bp.route('/api/pass', methods=['POST'])
@@ -164,16 +179,33 @@ def issue_pass():
         last_pass = db.session.query(Pass).order_by(Pass.id_pass.desc()).first()
         new_id = f"P{int(last_pass.id_pass[1:]) + 1:06d}" if last_pass else "P000001"
 
+        # Создание гостя при необходимости
+        visitor_id = None
+        if data['pass_type'] == 'guest':
+            from uuid import uuid4
+            visitor_id = str(uuid4())
+            visitor = Visitor(
+                id_visitor=visitor_id,
+                fio=data['visitor_fio'],
+                document_number=data['document_number'],
+                phone=data.get('visitor_phone'),
+                email=data.get('visitor_email'),
+                purpose=data['purpose'],
+                visit_date=dateutil.parser.parse(data['issue_date']).date(),
+                status=True
+            )
+            db.session.add(visitor)
+
         new_pass = Pass(
             id_pass=new_id,
-            pass_number=data['pass_number'],
+            pass_number=int(data['pass_number']),
             pass_type=data['pass_type'],  # 'permanent', 'guest'
             issue_date=dateutil.parser.parse(data['issue_date']).date(),
             expiry_date=dateutil.parser.parse(data['expiry_date']).date(),
             access_level=data['access_level'],
             status=True,
             employee_id=data.get('employee_id') if data['pass_type'] == 'permanent' else None,
-            visitor_id=data.get('visitor_id') if data['pass_type'] == 'guest' else None,
+            visitor_id=visitor_id,
             nfc_uid=data.get('nfc_uid')
         )
         db.session.add(new_pass)
@@ -182,6 +214,7 @@ def issue_pass():
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'message': str(e)}), 400
+
 
 # === Блокировка/разблокировка ===
 @admin_bp.route('/api/pass/<pass_id>/toggle', methods=['POST'])
@@ -195,18 +228,41 @@ def toggle_pass_status(pass_id):
     action = "разблокирован" if p.status else "заблокирован"
     return jsonify({'success': True, 'message': f'Пропуск {action}'})
 
-# === Удаление пропуска ===
+
+# === Получение статуса пропуска ===
+@admin_bp.route('/api/pass/<pass_id>/status', methods=['GET'])
+@admin_required
+def get_pass_status(pass_id):
+    p = Pass.query.get(pass_id)
+    if not p:
+        return jsonify({'message': 'Пропуск не найден'}), 404
+    return jsonify({'status': p.status})
+
+
+# === Удаление пропуска — только если заблокирован ===
 @admin_bp.route('/api/pass/<pass_id>', methods=['DELETE'])
 @admin_required
 def delete_pass(pass_id):
     p = Pass.query.get(pass_id)
     if not p:
         return jsonify({'success': False, 'message': 'Пропуск не найден'}), 404
-    db.session.delete(p)
-    db.session.commit()
-    return jsonify({'success': True, 'message': 'Пропуск удалён'})
 
-# Страница инцидентов
+    if p.status:
+        return jsonify({
+            'success': False,
+            'message': 'Нельзя удалить активный пропуск. Сначала заблокируйте его.'
+        }), 400
+
+    try:
+        db.session.delete(p)
+        db.session.commit()
+        return jsonify({'success': True, 'message': 'Пропуск удалён'})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'message': 'Ошибка при удалении: ' + str(e)}), 500
+
+
+# === Страница инцидентов ===
 @admin_bp.route('/incidents', methods=['GET'])
 @admin_required
 def incidents_page():
@@ -214,7 +270,8 @@ def incidents_page():
     checkpoints = Checkpoint.query.filter_by(is_active=True).all()
     return render_template('admin/incidents.html', incidents=incidents, checkpoints=checkpoints)
 
-# API: создание инцидента (вручную)
+
+# === Создание инцидента (вручную) ===
 @admin_bp.route('/api/incident', methods=['POST'])
 @admin_required
 def create_incident():
@@ -233,6 +290,7 @@ def create_incident():
         db.session.rollback()
         return jsonify({'success': False, 'message': str(e)}), 400
 
+
 # === Переключение статуса инцидента ===
 @admin_bp.route('/api/incident/<int:inc_id>/toggle', methods=['POST'])
 @admin_required
@@ -244,3 +302,69 @@ def toggle_incident(inc_id):
     db.session.commit()
     action = "открыт" if incident.status else "закрыт"
     return jsonify({'success': True, 'message': f'Инцидент {action}'})
+
+
+# === Страница заявок ===
+@admin_bp.route('/requests', methods=['GET'])
+@admin_required
+def requests():
+    requests = GuestRequest.query.filter_by(status=False).all()
+    return render_template('admin/requests.html', requests=requests)
+
+
+# === API: Получение всех заявок на гостевые пропуска (необработанные) ===
+@admin_bp.route('/api/guest-requests', methods=['GET'])
+@admin_required
+def get_guest_requests():
+    try:
+        requests = db.session.query(GuestRequest, Employee.fio.label('employee_fio')) \
+            .join(Employee, Employee.id_employee == GuestRequest.employee_id, isouter=True) \
+            .filter(GuestRequest.status == False) \
+            .all()
+
+        result = []
+        for req, emp_fio in requests:
+            result.append({
+                'id_request': req.id_request,
+                'visit_fio': req.visit_fio,
+                'purpose': req.purpose,
+                'request_date': req.request_date.isoformat(),
+                'expiry_date': None,
+                'employee_fio': emp_fio
+            })
+
+        return jsonify(result)
+    except Exception as e:
+        print("Ошибка загрузки заявок:", str(e))
+        return jsonify([]), 500
+
+
+# === API: Одобрение заявки ===
+@admin_bp.route('/api/guest-requests/<int:req_id>/approve', methods=['POST'])
+@admin_required
+def approve_guest_request(req_id):
+    req = GuestRequest.query.get(req_id)
+    if not req:
+        return jsonify({'success': False, 'message': 'Заявка не найдена'}), 404
+
+    req.status = True  # approved
+    db.session.commit()
+    return jsonify({'success': True, 'message': 'Заявка одобрена'})
+
+
+# === API: Отклонение заявки ===
+@admin_bp.route('/api/guest-requests/<int:req_id>/reject', methods=['POST'])
+@admin_required
+def reject_guest_request(req_id):
+    req = GuestRequest.query.get(req_id)
+    if not req:
+        return jsonify({'success': False, 'message': 'Заявка не найдена'}), 404
+
+    db.session.delete(req)
+    db.session.commit()
+    return jsonify({'success': True, 'message': 'Заявка отклонена'})
+
+
+# === Проверка роли (для других модулей) ===
+def is_admin():
+    return current_user.is_authenticated and current_user.role == 'admin'

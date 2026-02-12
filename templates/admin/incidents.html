@@ -5,6 +5,7 @@
 {% block content %}
 <h1>Инциденты безопасности</h1>
 
+<!-- Фильтры и поиск -->
 <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:20px;">
     <button onclick="showCreateForm()" class="btn">➕ Создать вручную</button>
     <input type="text" id="searchInput" placeholder="Поиск..." style="flex:1; max-width:300px;">
@@ -13,6 +14,7 @@
         <option value="invalid_pass">Недействительный пропуск</option>
         <option value="no_pass">Проход без пропуска</option>
         <option value="tampering">Попытка взлома</option>
+        <option value="other">Другое</option>
     </select>
     <select id="statusFilter" onchange="filterIncidents()">
         <option value="">Все статусы</option>
@@ -21,11 +23,18 @@
     </select>
 </div>
 
+<!-- Список инцидентов -->
 <div id="incidentsList">
+    {% set type_names = {
+        'invalid_pass': 'Недействительный пропуск',
+        'no_pass': 'Проход без пропуска',
+        'tampering': 'Попытка взлома',
+        'other': 'Другое'
+    } %}
     {% for inc in incidents %}
     <div class="incident-card" data-type="{{ inc.incident_type }}" data-status="{{ inc.status }}">
         <strong>[{{ inc.id_incident }}]</strong> {{ inc.incident_time.strftime('%d.%m.%Y %H:%M') }}
-        <div><b>Тип:</b> {{ dict(INCIDENT_TYPES).get(inc.incident_type, inc.incident_type) }}</div>
+        <div><b>Тип:</b> {{ type_names.get(inc.incident_type, inc.incident_type) }}</div>
         <div><b>КПП:</b> {{ inc.checkpoint.location if inc.checkpoint else '-' }}</div>
         <div><b>Описание:</b> {{ inc.description }}</div>
         <div><b>Статус:</b> <span style="color: {% if inc.status %}green{% else %}gray{% endif %}">

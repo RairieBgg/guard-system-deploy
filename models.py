@@ -12,7 +12,9 @@ class User(db.Model, UserMixin):
     password = db.Column(db.String(128), nullable=False)
     role = db.Column(db.String(20), nullable=False)  # 'admin', 'employee', 'guard'
     employee_id = db.Column(db.String(50), db.ForeignKey('Employee.id_employee'), nullable=True)
+    guard_checkpoint_id = db.Column(db.Integer, db.ForeignKey('Checkpoint.id_checkpoint'), nullable=True)
     employee = db.relationship('Employee', backref='user', uselist=False)
+    checkpoint = db.relationship('Checkpoint', backref='guards', lazy=True)
 
     def __repr__(self):
         return f'<User {self.username} | Role: {self.role}>'
@@ -45,7 +47,7 @@ class Visitor(db.Model):
 class Pass(db.Model):
     __tablename__ = "Pass"
     id_pass = db.Column(db.String(50), primary_key=True)
-    pass_number = db.Column(db.String(50), unique=True, nullable=False)  # Изменено с BigInteger
+    pass_number = db.Column(db.Integer, unique=True, nullable=False)
     pass_type = db.Column(db.String(30), nullable=False)
     issue_date = db.Column(db.Date, nullable=False)
     expiry_date = db.Column(db.Date, nullable=False)
@@ -64,9 +66,10 @@ class GuestRequest(db.Model):
     request_date = db.Column(db.Date, default=datetime.utcnow().date, nullable=False)
     purpose = db.Column(db.Text, nullable=False)
     employee_id = db.Column(db.String(50), db.ForeignKey('Employee.id_employee', ondelete='SET NULL'))
+    created_at = db.Column(db.TIMESTAMP, default=datetime.utcnow)
 
 class Vehicle(db.Model):
-    __tablename__="Vehicle"
+    __tablename__ = "Vehicle"
     id_vehicle = db.Column(db.Integer, primary_key=True)
     vehicle_number = db.Column(db.String(20), unique=True, nullable=False)
     model = db.Column(db.String(100), nullable=False)
@@ -86,7 +89,7 @@ class PersonEntry(db.Model):
     entry_time = db.Column(db.TIMESTAMP, default=datetime.utcnow, nullable=False)
     exit_time = db.Column(db.TIMESTAMP)
     direction = db.Column(db.Boolean, nullable=False)  # True: in, False: out
-    pass_id = db.Column(db.String(50), db.ForeignKey('Pass.id_pass', ondelete='CASCADE'), nullable=False)
+    pass_id = db.Column(db.String(50), db.ForeignKey('Pass.id_pass', ondelete='CASCADE'), nullable=False, index=True)
     checkpoint_id = db.Column(db.Integer, db.ForeignKey('Checkpoint.id_checkpoint', ondelete='SET NULL'))
 
 class VehicleEntry(db.Model):
@@ -95,7 +98,7 @@ class VehicleEntry(db.Model):
     entry_time = db.Column(db.TIMESTAMP, default=datetime.utcnow, nullable=False)
     exit_time = db.Column(db.TIMESTAMP)
     direction = db.Column(db.Boolean, nullable=False)
-    vehicle_id = db.Column(db.Integer, db.ForeignKey('Vehicle.id_vehicle', ondelete='CASCADE'), nullable=False)
+    vehicle_id = db.Column(db.Integer, db.ForeignKey('Vehicle.id_vehicle', ondelete='CASCADE'), nullable=False, index=True)
     checkpoint_id = db.Column(db.Integer, db.ForeignKey('Checkpoint.id_checkpoint', ondelete='SET NULL'))
 
 class Incident(db.Model):
@@ -106,5 +109,5 @@ class Incident(db.Model):
     description = db.Column(db.Text, nullable=False)
     status = db.Column(db.Boolean, default=True)
     checkpoint_id = db.Column(db.Integer, db.ForeignKey('Checkpoint.id_checkpoint', ondelete='SET NULL'))
-    entry_id = db.Column(db.BigInteger, db.ForeignKey('Person_entry.id_entry', ondelete='SET NULL'))
-    vehicle_entry_id = db.Column(db.BigInteger, db.ForeignKey('Vehicle_entry.id_vehicle_entry', ondelete='SET NULL'))
+    entry_id = db.Column(db.BigInteger, db.ForeignKey('PersonEntry.id_entry', ondelete='SET NULL'), index=True)
+    vehicle_entry_id = db.Column(db.BigInteger, db.ForeignKey('VehicleEntry.id_vehicle_entry', ondelete='SET NULL'), index=True)
